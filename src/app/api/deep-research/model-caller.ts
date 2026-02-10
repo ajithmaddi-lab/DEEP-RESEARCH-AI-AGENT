@@ -19,28 +19,25 @@ export async function callModel<T>({
   while (attempts < MAX_RETRY_ATTEMPTS) {
     try {
       if (schema) {
-        // AI SDK v6: Use generateText with Output.object() instead of generateObject
-        // Limit prompt length to avoid exceeding token/credit limits
+        // Use generateObject for schema-based output
         const safePrompt = prompt.length > 3000 ? prompt.slice(0, 3000) : prompt;
-        const { output, usage } = await generateText({
-          model: openrouter(model),
+        // @ts-expect-error: TypeScript generic mismatch workaround
+        const { object, usage } = await (await import("ai")).generateObject({
+          model: openrouter(model) as any,
           prompt: safePrompt,
           system,
-          output: Output.object({
-            schema: schema
-          })
+          schema: schema
         });
 
         researchState.tokenUsed += usage.totalTokens ?? 0;
         researchState.completedSteps++
 
-        return output as T;
+        return object as T;
       } else {
-
-        // Limit prompt length to avoid exceeding token/credit limits
+        // Use generateText for plain text output
         const safePrompt = prompt.length > 12000 ? prompt.slice(0, 12000) : prompt;
-        const { text, usage } = await generateText({
-          model: openrouter(model),
+        const { text, usage } = await (await import("ai")).generateText({
+          model: openrouter(model) as any,
           prompt: safePrompt,
           system,
         });
