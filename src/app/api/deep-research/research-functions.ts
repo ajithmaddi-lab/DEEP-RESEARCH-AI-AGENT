@@ -30,37 +30,41 @@ export async function generateSearchQueries(
   researchState: ResearchState,
   activityTracker: ActivityTracker
 ) {
-  try{
-    activityTracker.add("planning","pending","Planning the research");
+  try {
+    activityTracker.add("planning", "pending", "Planning the research");
 
-  const result = await callModel(
-    {
-      model: MODELS.PLANNING,
-      prompt: getPlanningPrompt(
-        researchState.topic,
-        researchState.clarificationsText
-      ),
-      system: PLANNING_SYSTEM_PROMPT,
-      schema: z.object({
-        searchQueries: z
-          .array(z.string())
-          .describe(
-            "The search queries that can be used to find the most relevant content which can be used to write the comprehensive report on the given topic. (max 3 queries)"
-          ),
-      }),
-      activityType: "planning"
-    },
-    researchState, activityTracker
-  );
+    // Truncate clarificationsText to avoid exceeding token/credit limits
+    const safeClarifications = researchState.clarificationsText.length > 2000
+      ? researchState.clarificationsText.slice(0, 2000)
+      : researchState.clarificationsText;
+    const result = await callModel(
+      {
+        model: MODELS.PLANNING,
+        prompt: getPlanningPrompt(
+          researchState.topic,
+          safeClarifications
+        ),
+        system: PLANNING_SYSTEM_PROMPT,
+        schema: z.object({
+          searchQueries: z
+            .array(z.string())
+            .describe(
+              "The search queries that can be used to find the most relevant content which can be used to write the comprehensive report on the given topic. (max 3 queries)"
+            ),
+        }),
+        activityType: "planning"
+      },
+      researchState, activityTracker
+    );
 
-  activityTracker.add("planning", "complete", "Crafted the research plan");
+    activityTracker.add("planning", "complete", "Crafted the research plan");
 
-  return result;
-  }catch(error){
+    return result;
+  } catch (error) {
     return handleError(error, `Research planning`, activityTracker, "planning", {
-        searchQueries: [`${researchState.topic} best practices`,`${researchState.topic} guidelines`, `${researchState.topic} examples`  ]
+      searchQueries: [`${researchState.topic} best practices`, `${researchState.topic} guidelines`, `${researchState.topic} examples`]
     })
-    
+
   }
 }
 
@@ -70,7 +74,7 @@ export async function search(
   activityTracker: ActivityTracker
 ): Promise<SearchResult[]> {
 
-    activityTracker.add("search","pending",`Searching for ${query}`);
+  activityTracker.add("search", "pending", `Searching for ${query}`);
 
   try {
     // exa-js v2: searchAndContents is deprecated but still works
@@ -102,7 +106,7 @@ export async function search(
 
     researchState.completedSteps++;
 
-    activityTracker.add("search","complete",`Found ${filteredResults.length} results for ${query}`);
+    activityTracker.add("search", "complete", `Found ${filteredResults.length} results for ${query}`);
 
 
     return filteredResults;
@@ -119,35 +123,35 @@ export async function extractContent(
   activityTracker: ActivityTracker
 ) {
 
-    try{
-        activityTracker.add("extract","pending",`Extracting content from ${url}`);
+  try {
+    activityTracker.add("extract", "pending", `Extracting content from ${url}`);
 
-        const result = await callModel(
-          {
-            model: MODELS.EXTRACTION,
-            prompt: getExtractionPrompt(
-              content,
-              researchState.topic,
-              researchState.clarificationsText
-            ),
-            system: EXTRACTION_SYSTEM_PROMPT,
-            schema: z.object({
-              summary: z.string().describe("A comprehensive summary of the content"),
-            }),
-            activityType: "extract"
-          },
-          researchState, activityTracker
-        );
-      
-        activityTracker.add("extract","complete",`Extracted content from ${url}`);
-      
-        return {
-          url,
-          summary: (result as any).summary,
-        };
-    }catch(error){
-        return handleError(error, `Content extraction from ${url}`, activityTracker, "extract", null) || null
-    }
+    const result = await callModel(
+      {
+        model: MODELS.EXTRACTION,
+        prompt: getExtractionPrompt(
+          content,
+          researchState.topic,
+          researchState.clarificationsText
+        ),
+        system: EXTRACTION_SYSTEM_PROMPT,
+        schema: z.object({
+          summary: z.string().describe("A comprehensive summary of the content"),
+        }),
+        activityType: "extract"
+      },
+      researchState, activityTracker
+    );
+
+    activityTracker.add("extract", "complete", `Extracted content from ${url}`);
+
+    return {
+      url,
+      summary: (result as any).summary,
+    };
+  } catch (error) {
+    return handleError(error, `Content extraction from ${url}`, activityTracker, "extract", null) || null
+  }
 }
 
 export async function processSearchResults(
@@ -187,7 +191,7 @@ export async function analyzeFindings(
   activityTracker: ActivityTracker
 ) {
   try {
-    activityTracker.add("analyze","pending",`Analyzing research findings (iteration ${currentIteration}) of ${MAX_ITERATIONS}`);
+    activityTracker.add("analyze", "pending", `Analyzing research findings (iteration ${currentIteration}) of ${MAX_ITERATIONS}`);
     const contentText = combineFindings(researchState.findings);
 
     const result = await callModel(
@@ -221,23 +225,23 @@ export async function analyzeFindings(
       researchState, activityTracker
     );
 
-    const isContentSufficient = typeof result !== 'string' && result.sufficient; 
+    const isContentSufficient = typeof result !== 'string' && result.sufficient;
 
-    activityTracker.add("analyze","complete",`Analyzed collected research findings: ${isContentSufficient ? 'Content is sufficient' : 'More research is needed!'}`);
+    activityTracker.add("analyze", "complete", `Analyzed collected research findings: ${isContentSufficient ? 'Content is sufficient' : 'More research is needed!'}`);
 
     return result;
   } catch (error) {
     return handleError(error, `Content analysis`, activityTracker, "analyze", {
-        sufficient: false,
-        gaps: ["Unable to analyz content"],
-        queries: ["Please try a different search query"]
+      sufficient: false,
+      gaps: ["Unable to analyz content"],
+      queries: ["Please try a different search query"]
     })
   }
 }
 
 export async function generateReport(researchState: ResearchState, activityTracker: ActivityTracker) {
   try {
-    activityTracker.add("generate","pending",`Geneating comprehensive report!`);
+    activityTracker.add("generate", "pending", `Geneating comprehensive report!`);
 
     const contentText = combineFindings(researchState.findings);
 
@@ -255,7 +259,7 @@ export async function generateReport(researchState: ResearchState, activityTrack
       researchState, activityTracker
     );
 
-    activityTracker.add("generate","complete",`Generated comprehensive report, Total tokens used: ${researchState.tokenUsed}. Research completed in ${researchState.completedSteps} steps.`);
+    activityTracker.add("generate", "complete", `Generated comprehensive report, Total tokens used: ${researchState.tokenUsed}. Research completed in ${researchState.completedSteps} steps.`);
 
     return report;
   } catch (error) {

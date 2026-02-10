@@ -20,7 +20,17 @@ const ResearchReport = () => {
   const { report, isCompleted, isLoading, topic } = useDeepResearchStore();
 
   const handleMarkdownDownload = () => {
-    const content = report.split("<report>")[1].split("</report>")[0];
+    // Safely extract report content, fallback if missing
+    let content = "No report available.";
+    if (report) {
+      const parts = report.split("<report>");
+      if (parts.length < 2) {
+        content = report;
+      } else {
+        const inner = parts[1].split("</report>");
+        content = inner.length < 1 ? parts[1] : inner[0];
+      }
+    }
     const blob = new Blob([content], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -72,7 +82,6 @@ const ResearchReport = () => {
             code({ className, children, inline, ...props }: CodeProps) {
               const match = /language-(\w+)/.exec(className || "");
               const language = match ? match[1] : "";
-
               if (!inline && language) {
                 const SyntaxHighlighterProps: SyntaxHighlighterProps = {
                   style: nightOwl,
@@ -80,10 +89,8 @@ const ResearchReport = () => {
                   PreTag: "div",
                   children: String(children).replace(/\n$/, ""),
                 };
-
                 return <SyntaxHighlighter {...SyntaxHighlighterProps} />;
               }
-
               return (
                 <code className={className} {...props}>
                   {children}
@@ -92,7 +99,15 @@ const ResearchReport = () => {
             },
           }}
         >
-          {report.split("<report>")[1].split("</report>")[0]}
+          {/* Safely extract report content, fallback if missing */}
+          {(() => {
+            if (!report) return "No report available.";
+            const parts = report.split("<report>");
+            if (parts.length < 2) return report;
+            const inner = parts[1].split("</report>");
+            if (inner.length < 1) return parts[1];
+            return inner[0];
+          })()}
         </Markdown>
       </div>
     </Card>

@@ -16,7 +16,7 @@ import { useDeepResearchStore } from "@/store/deepResearch";
 import { Loader2 } from "lucide-react";
 
 const formSchema = z.object({
-  input: z.string().min(2).max(200),
+  input: z.string().min(2).max(200000),
 });
 
 const UserInput = () => {
@@ -34,7 +34,7 @@ const UserInput = () => {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
-      
+
       const response = await fetch("/api/generate-questions", {
         method: "POST",
         body: JSON.stringify({ topic: values.input }),
@@ -52,36 +52,36 @@ const UserInput = () => {
 
   return (
     <Form {...form}>
-    <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col sm:flex-row items-center justify-center gap-4 w-[90vw] sm:w-[80vw] xl:w-[50vw]">
-      <FormField
-        control={form.control}
-        name="input"
-        render={({ field }) => (
-          <FormItem className='flex-1 w-full'>
-            <FormControl>
-              <Input 
-                placeholder="Enter your research topic" 
-                {...field} 
-                className='rounded-full w-full flex-1 p-4 py-4 sm:py-6 placeholder:text-sm bg-white/60 backdrop-blur-sm border-black/10 border-solid shadow-none'
-                disabled={isLoading}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-      <Button type="submit" className='rounded-full px-6 cursor-pointer' disabled={isLoading}>
-        {isLoading ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Generating...
-          </>
-        ) : (
-          'Submit'
-        )}
-      </Button>
-    </form>
-  </Form>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col sm:flex-row items-center justify-center gap-4 w-[90vw] sm:w-[80vw] xl:w-[50vw]">
+        <FormField
+          control={form.control}
+          name="input"
+          render={({ field }) => (
+            <FormItem className='flex-1 w-full'>
+              <FormControl>
+                <Input
+                  placeholder="Enter your research topic"
+                  {...field}
+                  className='rounded-full w-full flex-1 p-4 py-4 sm:py-6 placeholder:text-sm bg-white/60 backdrop-blur-sm border-black/10 border-solid shadow-none'
+                  disabled={isLoading}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type="submit" className='rounded-full px-6 cursor-pointer' disabled={isLoading}>
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Generating...
+            </>
+          ) : (
+            'Submit'
+          )}
+        </Button>
+      </form>
+    </Form>
   );
 };
 
